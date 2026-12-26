@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tracke — Interactive Mock Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+            },
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes popIn {
+      0% { transform: translateY(16px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.22s ease-out; }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .progress-shimmer {
+      background-size: 200% 100%;
+      animation: shimmer 3s linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-start justify-center sm:py-6 transition-colors duration-200" id="bodyRoot">
+
+  <!-- Phone Frame Container -->
+  <div id="appShell" class="w-full max-w-[430px] min-h-screen sm:min-h-[820px] sm:max-h-[880px] sm:rounded-[2rem] bg-zinc-950 sm:border sm:border-zinc-800/80 shadow-2xl flex flex-col relative overflow-hidden">
+
+    <!-- Demo Banner -->
+    <div class="bg-emerald-500/10 border-b border-emerald-500/20 px-4 py-1.5 flex items-center justify-between text-[11px] text-emerald-400">
+      <span class="font-medium tracking-wide">INTERACTIVE MOCK DEMO • 100% MANUAL</span>
+      <button onclick="resetDemo()" class="underline hover:text-emerald-300">Reset</button>
+    </div>
+
+    <!-- Header -->
+    <header class="px-5 pt-4 pb-3 flex items-center justify-between bg-zinc-950/90 backdrop-blur-md sticky top-0 z-20 border-b border-zinc-900">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-sm">
+          T
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight leading-tight" id="headerTitle">Tracke</h1>
+          <p class="text-[11px] text-zinc-500 leading-tight" id="headerSubtitle">Manual Expense &amp; Savings</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="togglePrivacy()" id="privacyBtn" title="Show/Hide amounts" class="px-2.5 h-8 rounded-full bg-zinc-900 border border-zinc-800 flex items-center gap-1.5 text-[11px] font-medium text-zinc-300 hover:bg-zinc-800 transition">
+          <span id="privacyIcon">👁</span>
+          <span id="privacyLabel">Show</span>
+        </button>
+        <button onclick="toggleTheme()" id="themeBtn" title="Toggle theme" class="w-8 h-8 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300 hover:bg-zinc-800 transition">
+          ☀
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Area -->
+    <main id="mainContent" class="flex-1 overflow-y-auto no-scrollbar px-4 pb-28 pt-3 space-y-4">
+      <!-- Views rendered dynamically -->
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="absolute bottom-0 inset-x-0 bg-zinc-950/95 backdrop-blur-lg border-t border-zinc-800/80 px-2 pb-4 pt-2 flex items-center justify-around z-30">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 text-[10px] font-medium text-emerald-400">
+        <span class="text-lg leading-none">⌂</span>
+        <span>Home</span>
+      </button>
+      <button onclick="switchTab('history')" data-tab="history" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 text-[10px] font-medium text-zinc-500">
+        <span class="text-lg leading-none">≡</span>
+        <span>History</span>
+      </button>
+
+      <!-- Center Quick Add FAB -->
+      <button onclick="openModal('spent')" aria-label="Add Entry" class="-mt-7 w-14 h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-lg shadow-emerald-500/25 flex items-center justify-center text-3xl font-light transition active:scale-95 border-4 border-zinc-950" id="fabBtn">
+        +
+      </button>
+
+      <button onclick="switchTab('reports')" data-tab="reports" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 text-[10px] font-medium text-zinc-500">
+        <span class="text-lg leading-none">◫</span>
+        <span>Reports</span>
+      </button>
+      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 text-[10px] font-medium text-zinc-500">
+        <span class="text-lg leading-none">⚙</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <!-- Bottom Sheet Entry Modal -->
+    <div id="entryModal" class="hidden absolute inset-0 z-40 flex flex-col justify-end">
+      <div onclick="closeModal()" class="absolute inset-0 bg-black/65 backdrop-blur-[2px]"></div>
+      <div id="modalCard" class="relative bg-zinc-900 border-t border-zinc-800 rounded-t-3xl p-5 space-y-4 animate-pop max-h-[92%] overflow-y-auto no-scrollbar">
+        <div class="w-10 h-1 bg-zinc-700 rounded-full mx-auto -mt-1 mb-1"></div>
+
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold">Add Manual Entry</h2>
+          <button onclick="closeModal()" class="text-xs text-zinc-400 hover:text-zinc-200 px-2 py-1 rounded-lg bg-zinc-800">Close</button>
+        </div>
+
+        <!-- Type Switcher -->
+        <div class="grid grid-cols-3 gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+          <button type="button" onclick="setEntryType('saved')" data-type="saved" class="type-btn py-2 rounded-lg text-xs font-semibold transition">
+            + Saved
+          </button>
+          <button type="button" onclick="setEntryType('spent')" data-type="spent" class="type-btn py-2 rounded-lg text-xs font-semibold transition">
+            − Spent
+          </button>
+          <button type="button" onclick="setEntryType('income')" data-type="income" class="type-btn py-2 rounded-lg text-xs font-semibold transition">
+            ↓ Salary
+          </button>
+        </div>
+
+        <!-- Amount Input -->
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Amount (₹)</label>
+          <div class="relative flex items-center">
+            <span class="absolute left-4 text-2xl font-semibold text-zinc-500">₹</span>
+            <input id="amountInput" type="number" inputmode="decimal" min="0" step="1" placeholder="0"
+              class="w-full bg-zinc-950 border border-zinc-800 focus:border-emerald-500 focus:outline-none rounded-2xl pl-11 pr-4 py-3.5 text-3xl font-bold tracking-tight" />
+          </div>
+          <div class="flex gap-1.5 pt-1 flex-wrap">
+            <button type="button" onclick="addQuickAmount(20)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300">+₹20</button>
+            <button type="button" onclick="addQuickAmount(30)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300">+₹30</button>
+            <button type="button" onclick="addQuickAmount(100)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300">+₹100</button>
+            <button type="button" onclick="addQuickAmount(500)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300">+₹500</button>
+            <button type="button" onclick="addQuickAmount(1000)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300">+₹1,000</button>
+          </div>
+        </div>
+
+        <!-- Info / Note Text Box -->
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Info about this money</label>
+          <input id="noteInput" type="text" placeholder="e.g. Skipped snack, gift from dad, metro fare..."
+            class="w-full bg-zinc-950 border border-zinc-800 focus:border-emerald-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <!-- Category & Date -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Category</label>
+            <select id="categoryInput" class="w-full bg-zinc-950 border border-zinc-800 focus:border-emerald-500 focus:outline-none rounded-xl px-3 py-2.5 text-xs"></select>
+          </div>
+          <div class="space-y-1">
+            <label class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Date</label>
+            <input id="dateInput" type="date"
+              class="w-full bg-zinc-950 border border-zinc-800 focus:border-emerald-500 focus:outline-none rounded-xl px-3 py-2.5 text-xs" />
+          </div>
+        </div>
+
+        <!-- Save Button -->
+        <button id="saveEntryBtn" onclick="saveEntry()" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-sm transition active:scale-[0.98]">
+          Save Entry
+        </button>
+
+        <p class="text-[11px] text-center text-zinc-500" id="modalHint">
+          All entries use your single account pool.
+        </p>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-emerald-500 text-zinc-950 px-4 py-2 rounded-full text-xs font-semibold shadow-lg whitespace-nowrap">
+      Saved!
+    </div>
+  </div>
+
+  <script>
+    const rawINR = (n) => {
+      const val = Number(n) || 0;
+      return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    };
+
+    // Respects privacy mode (hidden by default)
+    const fmtINR = (n) => {
+      if (state.hideAmounts) return '₹••••';
+      return rawINR(n);
+    };
+
+    const fmtPct = (p) => (state.hideAmounts ? '••%' : `${p.toFixed(1)}%`);
+
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const daysAgoStr = (d) => {
+      const dt = new Date();
+      dt.setDate(dt.getDate() - d);
+      return dt.toISOString().slice(0, 10);
+    };
+
+    const CATEGORIES = {
+      saved: ['MacBook Fund', 'Skipped Spend', 'Cash Aside', 'Spare Change'],
+      spent: ['Food & Chai', 'Travel', 'Recharge', 'College / Study', 'Fun', 'Other'],
+      income: ['Salary (Manual)', 'Pocket Money', 'Freelance / Gig', 'Gift', 'Refund'],
+    };
+
+    const INITIAL_STATE = () => ({
+      goalName: 'MacBook',
+      goalTarget: 100000,
+      theme: 'dark',
+      hideAmounts: true,
+      reportRange: 'month',
+      activeTab: 'home',
+      filterType: 'all',
+      entries: [
+        { id: 1, type: 'saved', amount: 1000, note: 'Kept aside from birthday money', category: 'MacBook Fund', date: todayStr() },
+        { id: 2, type: 'saved', amount: 30, note: 'Walked instead of auto', category: 'Skipped Spend', date: todayStr() },
+        { id: 3, type: 'spent', amount: 60, note: 'Tea and samosa with friends', category: 'Food & Chai', date: todayStr() },
+        { id: 4, type: 'saved', amount: 500, note: 'Skipped online food order', category: 'Skipped Spend', date: daysAgoStr(2) },
+        { id: 5, type: 'spent', amount: 299, note: 'Mobile data recharge', category: 'Recharge', date: daysAgoStr(4) },
+      ],
+      budgets: {
+        'Food & Chai': 1500,
+        'Travel': 1000,
+        'Recharge': 500,
+      }
+    });
+
+    let state = loadState();
+    let currentEntryType = 'saved';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('tracke_demo_v2');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return INITIAL_STATE();
+    }
+
+    function persistState() {
+      localStorage.setItem('tracke_demo_v2', JSON.stringify(state));
+    }
+
+    function togglePrivacy() {
+      state.hideAmounts = !state.hideAmounts;
+      persistState();
+      updatePrivacyBtn();
+      render();
+    }
+
+    function updatePrivacyBtn() {
+      const btn = document.getElementById('privacyBtn');
+      const icon = document.getElementById('privacyIcon');
+      const label = document.getElementById('privacyLabel');
+      if (!btn) return;
+      if (state.hideAmounts) {
+        icon.textContent = '👁';
+        label.textContent = 'Show';
+        btn.className = `px-2.5 h-8 rounded-full border flex items-center gap-1.5 text-[11px] font-medium transition ${isDark() ? 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800' : 'bg-zinc-100 border-zinc-200 text-zinc-700 hover:bg-zinc-200'}`;
+      } else {
+        icon.textContent = '⊘';
+        label.textContent = 'Hide';
+        btn.className = `px-2.5 h-8 rounded-full border flex items-center gap-1.5 text-[11px] font-medium transition ${isDark() ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}`;
+      }
+    }
+
+    function resetDemo() {
+      state = INITIAL_STATE();
+      persistState();
+      applyTheme();
+      render();
+      showToast('Demo reset (Salary = ₹0)');
+    }
+
+    function applyTheme() {
+      const dark = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', dark);
+      const body = document.getElementById('bodyRoot');
+      const shell = document.getElementById('appShell');
+      const fab = document.getElementById('fabBtn');
+      const btn = document.getElementById('themeBtn');
+      if (dark) {
+        body.className = 'bg-zinc-950 text-zinc-100 min-h-screen flex items-start justify-center sm:py-6 transition-colors duration-200';
+        shell.className = 'w-full max-w-[430px] min-h-screen sm:min-h-[820px] sm:max-h-[880px] sm:rounded-[2rem] bg-zinc-950 sm:border sm:border-zinc-800/80 shadow-2xl flex flex-col relative overflow-hidden';
+        fab.style.borderColor = '#09090b';
+        btn.textContent = '☀';
+      } else {
+        body.className = 'bg-zinc-100 text-zinc-900 min-h-screen flex items-start justify-center sm:py-6 transition-colors duration-200';
+        shell.className = 'w-full max-w-[430px] min-h-screen sm:min-h-[820px] sm:max-h-[880px] sm:rounded-[2rem] bg-white sm:border sm:border-zinc-200 shadow-2xl flex flex-col relative overflow-hidden';
+        fab.style.borderColor = '#ffffff';
+        btn.textContent = '☾';
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      persistState();
+      applyTheme();
+      updatePrivacyBtn();
+      render();
+    }
+
+    function isDark() { return state.theme === 'dark'; }
+
+    function cardClass() {
+      return isDark()
+        ? 'bg-zinc-900/90 border border-zinc-800/90 rounded-2xl'
+        : 'bg-zinc-50 border border-zinc-200 rounded-2xl';
+    }
+
+    function mutedText() { return isDark() ? 'text-zinc-400' : 'text-zinc-500'; }
+
+    function totalsForRange(range) {
+      const now = new Date();
+      const filtered = state.entries.filter((e) => {
+        if (range === 'all') return true;
+        const dt = new Date(e.date + 'T00:00:00');
+        const diffDays = (now - dt) / (1000 * 60 * 60 * 24);
+        if (range === 'week') return diffDays >= -0.1 && diffDays < 7;
+        if (range === 'month') {
+          return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear();
+        }
+        return true;
+      });
+      const saved = filtered.filter(e => e.type === 'saved').reduce((s, e) => s + Number(e.amount), 0);
+      const spent = filtered.filter(e => e.type === 'spent').reduce((s, e) => s + Number(e.amount), 0);
+      const income = filtered.filter(e => e.type === 'income').reduce((s, e) => s + Number(e.amount), 0); // Always 0 if none added manually
+      return { saved, spent, income, net: saved + income - spent, count: filtered.length, items: filtered };
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-emerald-400', active && isDark());
+        btn.classList.toggle('text-emerald-600', active && !isDark());
+        btn.classList.toggle('text-zinc-500', !active);
+      });
+      render();
+    }
+
+    function renderHome() {
+      const all = totalsForRange('all');
+      const month = totalsForRange('month');
+
+      // Single account pool: net = (saved + income) - spent
+      const macbookNet = Math.max(0, all.net);
+      const macbookPct = Math.min(100, (macbookNet / Math.max(1, state.goalTarget)) * 100);
+      const remaining = Math.max(0, state.goalTarget - macbookNet);
+      const milestones = [25, 50, 75, 100];
+
+      // Overall meter: how much of total money in (saved + income) is still kept vs spent
+      const totalIn = all.saved + all.income;
+      const spentRatio = totalIn > 0 ? Math.min(100, (all.spent / totalIn) * 100) : 0;
+      const keptRatio = totalIn > 0 ? Math.max(0, 100 - spentRatio) : 0;
+
+      return `
+        <!-- Meter 1: MacBook Goal Achievement Progress Card -->
+        <section class="rounded-2xl p-4 relative overflow-hidden border ${isDark() ? 'bg-gradient-to-br from-emerald-950/70 via-zinc-900 to-zinc-900 border-emerald-500/30' : 'bg-gradient-to-br from-emerald-50 via-white to-emerald-50/40 border-emerald-200'}">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <span class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${isDark() ? 'bg-emerald-500/15 text-emerald-300' : 'bg-emerald-100 text-emerald-700'}">
+                ★ Meter 1 • ${escapeHtml(state.goalName)} Goal
+              </span>
+              <h2 class="text-lg font-bold mt-1.5 tracking-tight">${escapeHtml(state.goalName)}</h2>
+              <p class="text-[11px] ${mutedText()}">Single account — spending reduces this meter</p>
+            </div>
+            <div class="text-right">
+              <div class="text-xl font-bold ${isDark() ? 'text-emerald-400' : 'text-emerald-600'}">${fmtPct(macbookPct)}</div>
+              <div class="text-[10px] ${mutedText()}">${fmtINR(remaining)} left</div>
+            </div>
+          </div>
+
+          <div class="flex items-baseline justify-between text-xs mb-1.5">
+            <span class="font-semibold">${fmtINR(all.net)} <span class="font-normal ${mutedText()}">net toward goal</span></span>
+            <span class="${mutedText()}">Target: <strong class="${isDark() ? 'text-zinc-200' : 'text-zinc-800'}">${fmtINR(state.goalTarget)}</strong></span>
+          </div>
+
+          <!-- MacBook Progress Bar -->
+          <div class="w-full h-3.5 rounded-full ${isDark() ? 'bg-zinc-800' : 'bg-zinc-200'} overflow-hidden p-0.5">
+            <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 progress-shimmer transition-all duration-500" style="width: ${state.hideAmounts ? 0 : Math.max(macbookPct > 0 ? 2 : 0, macbookPct)}%"></div>
+          </div>
+
+          <!-- Milestones -->
+          <div class="flex items-center justify-between mt-2.5 text-[10px]">
+            ${milestones.map(m => `
+              <span class="px-1.5 py-0.5 rounded-md font-medium ${!state.hideAmounts && macbookPct >= m
+                ? (isDark() ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-100 text-emerald-700')
+                : mutedText()}">
+                ${!state.hideAmounts && macbookPct >= m ? '✓ ' : ''}${m}%
+              </span>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Meter 2: Overall Account Meter -->
+        <section class="${cardClass()} p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-semibold uppercase tracking-wider ${mutedText()}">Meter 2 • Overall Account</span>
+              <div class="text-base font-bold mt-0.5">${fmtINR(all.net)} <span class="text-xs font-normal ${mutedText()}">available</span></div>
+            </div>
+            <div class="text-right text-[11px] ${mutedText()}">
+              <div>In: <strong class="text-emerald-400">${fmtINR(totalIn)}</strong></div>
+              <div>Out: <strong class="text-rose-400">${fmtINR(all.spent)}</strong></div>
+            </div>
+          </div>
+          <!-- Split Bar: Kept vs Spent -->
+          <div class="w-full h-2.5 rounded-full ${isDark() ? 'bg-zinc-800' : 'bg-zinc-200'} overflow-hidden flex">
+            <div class="h-full bg-emerald-500 transition-all duration-500" style="width: ${state.hideAmounts ? 50 : keptRatio}%"></div>
+            <div class="h-full bg-rose-500 transition-all duration-500" style="width: ${state.hideAmounts ? 50 : spentRatio}%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] ${mutedText()}">
+            <span>Kept ${fmtPct(keptRatio)}</span>
+            <span>Spent ${fmtPct(spentRatio)}</span>
+          </div>
+        </section>
+
+        <!-- Quick Manual Actions -->
+        <section class="grid grid-cols-3 gap-2">
+          <button onclick="openModal('saved')" class="py-3 rounded-2xl border font-semibold text-xs flex flex-col items-center gap-1 transition active:scale-95 ${isDark() ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
+            <span class="text-base leading-none">+</span>
+            <span>Save Money</span>
+          </button>
+          <button onclick="openModal('spent')" class="py-3 rounded-2xl border font-semibold text-xs flex flex-col items-center gap-1 transition active:scale-95 ${isDark() ? 'bg-rose-500/10 border-rose-500/25 text-rose-300 hover:bg-rose-500/15' : 'bg-rose-50 border-rose-200 text-rose-700'}">
+            <span class="text-base leading-none">−</span>
+            <span>Add Spend</span>
+          </button>
+          <button onclick="openModal('income')" class="py-3 rounded-2xl border font-semibold text-xs flex flex-col items-center gap-1 transition active:scale-95 ${isDark() ? 'bg-sky-500/10 border-sky-500/25 text-sky-300 hover:bg-sky-500/15' : 'bg-sky-50 border-sky-200 text-sky-700'}">
+            <span class="text-base leading-none">↓</span>
+            <span>Add Salary</span>
+          </button>
+        </section>
+
+        <!-- Simple This Month Snapshot -->
+        <section class="${cardClass()} p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold uppercase tracking-wider ${mutedText()}">This Month (Manual)</h3>
+            <button onclick="switchTab('reports')" class="text-[11px] font-medium ${isDark() ? 'text-emerald-400' : 'text-emerald-600'}">Full Report →</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2.5 rounded-xl ${isDark() ? 'bg-zinc-950/70' : 'bg-white border border-zinc-100'}">
+              <div class="text-[10px] ${mutedText()}">Saved</div>
+              <div class="text-sm font-bold text-emerald-500 mt-0.5">${fmtINR(month.saved)}</div>
+            </div>
+            <div class="p-2.5 rounded-xl ${isDark() ? 'bg-zinc-950/70' : 'bg-white border border-zinc-100'}">
+              <div class="text-[10px] ${mutedText()}">Spent</div>
+              <div class="text-sm font-bold text-rose-400 mt-0.5">${fmtINR(month.spent)}</div>
+            </div>
+            <div class="p-2.5 rounded-xl ${isDark() ? 'bg-zinc-950/70' : 'bg-white border border-zinc-100'}">
+              <div class="text-[10px] ${mutedText()}">Salary</div>
+              <div class="text-sm font-bold ${month.income > 0 ? 'text-sky-400' : mutedText()} mt-0.5">${fmtINR(month.income)}</div>
+            </div>
+          </div>
+          ${month.income === 0 ? `<p class="text-[10px] ${mutedText()} text-center">Salary is ₹0 (shown as masked when hidden) until added manually.</p>` : ''}
+        </section>
+
+        <!-- Recent Entries -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider ${mutedText()}">Recent Entries</h3>
+            <button onclick="switchTab('history')" class="text-[11px] font-medium ${mutedText()} hover:text-emerald-400">See all (${state.entries.length})</button>
+          </div>
+          <div class="space-y-2">
+            ${state.entries.slice(0, 5).map(renderEntryRow).join('') || `<div class="${cardClass()} p-6 text-center text-xs ${mutedText()}">No entries yet. Tap + to add manually.</div>`}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderEntryRow(e) {
+      const badge = e.type === 'saved'
+        ? { sign: '+', color: 'text-emerald-400', bg: isDark() ? 'bg-emerald-500/15 text-emerald-400' : 'bg-emerald-100 text-emerald-700', label: 'Saved', icon: '★' }
+        : e.type === 'spent'
+        ? { sign: '−', color: 'text-rose-400', bg: isDark() ? 'bg-rose-500/15 text-rose-400' : 'bg-rose-100 text-rose-700', label: 'Spent', icon: '↗' }
+        : { sign: '+', color: 'text-sky-400', bg: isDark() ? 'bg-sky-500/15 text-sky-400' : 'bg-sky-100 text-sky-700', label: 'Salary', icon: '↓' };
+
+      return `
+        <div class="${cardClass()} px-3.5 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center text-sm font-bold ${badge.bg}">
+              ${badge.icon}
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-medium truncate">${escapeHtml(e.note || e.category)}</div>
+              <div class="text-[11px] ${mutedText()} flex items-center gap-1.5 truncate">
+                <span>${badge.label}</span>
+                <span>•</span>
+                <span>${escapeHtml(e.category)}</span>
+                <span>•</span>
+                <span>${e.date}</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-right shrink-0 flex items-center gap-2">
+            <span class="text-sm font-bold ${badge.color}">${badge.sign}${fmtINR(e.amount)}</span>
+            <button onclick="deleteEntry(${e.id})" title="Delete" class="text-[11px] text-zinc-500 hover:text-rose-400 px-1">×</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHistory() {
+      const list = state.entries.filter(e => state.filterType === 'all' || e.type === state.filterType);
+      return `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">History</h2>
+            <span class="text-[11px] ${mutedText()}">${list.length} entries</span>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${['all', 'saved', 'spent', 'income'].map(t => {
+              const label = t === 'all' ? 'All' : t === 'income' ? 'Salary' : t.charAt(0).toUpperCase() + t.slice(1);
+              const active = state.filterType === t;
+              return `<button onclick="state.filterType='${t}'; render();" class="px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+                active
+                  ? 'bg-emerald-500 text-zinc-950 border-emerald-500'
+                  : (isDark() ? 'bg-zinc-900 border-zinc-800 text-zinc-300' : 'bg-white border-zinc-200 text-zinc-700')
+              }">${label}</button>`;
+            }).join('')}
+          </div>
+          <div class="space-y-2">
+            ${list.map(renderEntryRow).join('') || `<div class="${cardClass()} p-8 text-center text-xs ${mutedText()}">No matching entries.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReports() {
+      const r = state.reportRange;
+      const stats = totalsForRange(r);
+      const spentByCat = {};
+      stats.items.filter(e => e.type === 'spent').forEach(e => {
+        spentByCat[e.category] = (spentByCat[e.category] || 0) + Number(e.amount);
+      });
+      const catEntries = Object.entries(spentByCat).sort((a, b) => b[1] - a[1]);
+
+      return `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold">Saving &amp; Spending Report</h2>
+              <p class="text-[11px] ${mutedText()}">Simple summary — 100% manual numbers</p>
+            </div>
+          </div>
+
+          <!-- Week / Month Toggle -->
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl border ${isDark() ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-100 border-zinc-200'}">
+            <button onclick="state.reportRange='week'; persistState(); render();" class="py-2 rounded-lg text-xs font-semibold transition ${r === 'week' ? 'bg-emerald-500 text-zinc-950' : mutedText()}">
+              This Week
+            </button>
+            <button onclick="state.reportRange='month'; persistState(); render();" class="py-2 rounded-lg text-xs font-semibold transition ${r === 'month' ? 'bg-emerald-500 text-zinc-950' : mutedText()}">
+              This Month
+            </button>
+          </div>
+
+          <!-- Summary Card -->
+          <div class="${cardClass()} p-4 space-y-3">
+            <div class="flex items-center justify-between py-2 border-b ${isDark() ? 'border-zinc-800' : 'border-zinc-200'}">
+              <span class="text-xs ${mutedText()}">Total Saved</span>
+              <span class="text-base font-bold text-emerald-400">${fmtINR(stats.saved)}</span>
+            </div>
+            <div class="flex items-center justify-between py-2 border-b ${isDark() ? 'border-zinc-800' : 'border-zinc-200'}">
+              <span class="text-xs ${mutedText()}">Total Spent</span>
+              <span class="text-base font-bold text-rose-400">${fmtINR(stats.spent)}</span>
+            </div>
+            <div class="flex items-center justify-between py-2 border-b ${isDark() ? 'border-zinc-800' : 'border-zinc-200'}">
+              <span class="text-xs ${mutedText()}">Salary / Income (Manual)</span>
+              <span class="text-base font-bold ${stats.income > 0 ? 'text-sky-400' : mutedText()}">${fmtINR(stats.income)}</span>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <span class="text-sm font-semibold">Net Result</span>
+              <span class="text-lg font-bold ${stats.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stats.net >= 0 ? '+' : '−'}${fmtINR(Math.abs(stats.net))}</span>
+            </div>
+          </div>
+
+          <!-- Spending Breakdown -->
+          <div class="${cardClass()} p-4 space-y-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider ${mutedText()}">Spending Breakdown</h3>
+            ${catEntries.length ? catEntries.map(([cat, amt]) => {
+              const budget = state.budgets[cat];
+              const pct = budget ? Math.min(100, (amt / budget) * 100) : Math.min(100, (amt / Math.max(1, stats.spent)) * 100);
+              const over = budget && amt > budget;
+              return `
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <span class="font-medium">${escapeHtml(cat)}</span>
+                    <span class="${over ? 'text-rose-400 font-semibold' : mutedText()}">
+                      ${fmtINR(amt)}${budget ? ` / ${fmtINR(budget)}` : ''}
+                    </span>
+                  </div>
+                  <div class="w-full h-2 rounded-full ${isDark() ? 'bg-zinc-800' : 'bg-zinc-200'} overflow-hidden">
+                    <div class="h-full rounded-full ${over ? 'bg-rose-500' : 'bg-emerald-500'}" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('') : `<p class="text-xs ${mutedText()}">No spending recorded in this period.</p>`}
+          </div>
+
+          <button onclick="exportCSV()" class="w-full py-3 rounded-2xl border text-xs font-semibold transition ${isDark() ? 'bg-zinc-900 border-zinc-800 hover:bg-zinc-800' : 'bg-white border-zinc-200 hover:bg-zinc-50'}">
+            Export Demo Data as CSV
+          </button>
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      return `
+        <div class="space-y-4">
+          <h2 class="text-base font-bold">Settings</h2>
+
+          <div class="${cardClass()} p-4 space-y-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider ${mutedText()}">Main Goal</h3>
+            <div class="space-y-2">
+              <label class="block text-[11px] ${mutedText()}">Goal Name</label>
+              <input id="goalNameInput" value="${escapeHtml(state.goalName)}" class="w-full rounded-xl px-3 py-2 text-sm border ${isDark() ? 'bg-zinc-950 border-zinc-800' : 'bg-white border-zinc-200'}" />
+            </div>
+            <div class="space-y-2">
+              <label class="block text-[11px] ${mutedText()}">Target Amount (₹)</label>
+              <input id="goalTargetInput" type="number" value="${state.goalTarget}" class="w-full rounded-xl px-3 py-2 text-sm border ${isDark() ? 'bg-zinc-950 border-zinc-800' : 'bg-white border-zinc-200'}" />
+            </div>
+            <button onclick="saveGoalSettings()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-zinc-950 font-semibold text-xs">
+              Update Goal
+            </button>
+          </div>
+
+          <div class="${cardClass()} p-4 space-y-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider ${mutedText()}">Manual Rule</h3>
+            <p class="text-xs ${mutedText()} leading-relaxed">
+              Nothing in Tracke is automated. Salary stays <strong>₹0</strong> unless you add it manually. Every Saved, Spent, or Salary entry includes an info box so you always remember what the money was for.
+            </p>
+          </div>
+
+          <div class="${cardClass()} p-4 flex items-center justify-between">
+            <div>
+              <div class="text-sm font-medium">Appearance</div>
+              <div class="text-[11px] ${mutedText()}">Current: ${state.theme === 'dark' ? 'Dark mode' : 'Light mode'}</div>
+            </div>
+            <button onclick="toggleTheme()" class="px-3 py-1.5 rounded-lg border text-xs font-medium ${isDark() ? 'bg-zinc-800 border-zinc-700' : 'bg-white border-zinc-200'}">
+              Switch
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveGoalSettings() {
+      const name = document.getElementById('goalNameInput').value.trim() || 'MacBook';
+      const target = Math.max(100, Number(document.getElementById('goalTargetInput').value) || 100000);
+      state.goalName = name;
+      state.goalTarget = target;
+      persistState();
+      showToast('Goal updated!');
+      switchTab('home');
+    }
+
+    function openModal(type = 'saved') {
+      document.getElementById('entryModal').classList.remove('hidden');
+      document.getElementById('dateInput').value = todayStr();
+      document.getElementById('amountInput').value = '';
+      document.getElementById('noteInput').value = '';
+      setEntryType(type);
+      const modalCard = document.getElementById('modalCard');
+      modalCard.className = isDark()
+        ? 'relative bg-zinc-900 border-t border-zinc-800 rounded-t-3xl p-5 space-y-4 animate-pop max-h-[92%] overflow-y-auto no-scrollbar'
+        : 'relative bg-white border-t border-zinc-200 rounded-t-3xl p-5 space-y-4 animate-pop max-h-[92%] overflow-y-auto no-scrollbar';
+      setTimeout(() => document.getElementById('amountInput').focus(), 80);
+    }
+
+    function closeModal() {
+      document.getElementById('entryModal').classList.add('hidden');
+    }
+
+    function setEntryType(type) {
+      currentEntryType = type;
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        const active = btn.dataset.type === type;
+        if (!active) {
+          btn.className = 'type-btn py-2 rounded-lg text-xs font-semibold transition text-zinc-400';
+        } else if (type === 'saved') {
+          btn.className = 'type-btn py-2 rounded-lg text-xs font-semibold transition bg-emerald-500 text-zinc-950';
+        } else if (type === 'spent') {
+          btn.className = 'type-btn py-2 rounded-lg text-xs font-semibold transition bg-rose-500 text-white';
+        } else {
+          btn.className = 'type-btn py-2 rounded-lg text-xs font-semibold transition bg-sky-500 text-zinc-950';
+        }
+      });
+
+      const catSelect = document.getElementById('categoryInput');
+      catSelect.innerHTML = CATEGORIES[type].map(c => `<option value="${c}">${c}</option>`).join('');
+
+      const hint = document.getElementById('modalHint');
+      const saveBtn = document.getElementById('saveEntryBtn');
+      const noteInput = document.getElementById('noteInput');
+      if (type === 'saved') {
+        hint.innerHTML = `Increases both your <strong>${escapeHtml(state.goalName)}</strong> meter and <strong>Overall</strong> meter.`;
+        saveBtn.className = 'w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-sm transition active:scale-[0.98]';
+        saveBtn.textContent = 'Save Money';
+        noteInput.placeholder = 'e.g. Saved ₹30 by walking, skipped coffee...';
+      } else if (type === 'spent') {
+        hint.innerHTML = `Reduces both your <strong>${escapeHtml(state.goalName)}</strong> meter and <strong>Overall</strong> balance (single account).`;
+        saveBtn.className = 'w-full py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-sm transition active:scale-[0.98]';
+        saveBtn.textContent = 'Add Spend';
+        noteInput.placeholder = 'e.g. Lunch, bus ticket, notebook...';
+      } else {
+        hint.innerHTML = `Salary is manual only — increases both meters. Stays ₹0 if not added.`;
+        saveBtn.className = 'w-full py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-semibold text-sm transition active:scale-[0.98]';
+        saveBtn.textContent = 'Add Salary / Income';
+        noteInput.placeholder = 'e.g. Part-time work, pocket money, gift...';
+      }
+    }
+
+    function addQuickAmount(delta) {
+      const inp = document.getElementById('amountInput');
+      inp.value = (Number(inp.value) || 0) + delta;
+    }
+
+    function saveEntry() {
+      const amount = Number(document.getElementById('amountInput').value);
+      const note = document.getElementById('noteInput').value.trim();
+      const category = document.getElementById('categoryInput').value;
+      const date = document.getElementById('dateInput').value || todayStr();
+
+      if (!amount || amount <= 0) {
+        showToast('Enter an amount greater than ₹0', true);
+        return;
+      }
+
+      const entry = {
+        id: Date.now(),
+        type: currentEntryType,
+        amount,
+        note: note || category,
+        category,
+        date,
+      };
+      state.entries.unshift(entry);
+      persistState();
+      closeModal();
+      render();
+      showToast(
+        currentEntryType === 'saved'
+          ? `Saved entry added!`
+          : currentEntryType === 'spent'
+          ? `Spend added (reduced both meters)`
+          : `Salary added!`
+      );
+    }
+
+    function deleteEntry(id) {
+      state.entries = state.entries.filter(e => e.id !== id);
+      persistState();
+      render();
+      showToast('Entry removed');
+    }
+
+    function exportCSV() {
+      const rows = [['Date', 'Type', 'Amount (INR)', 'Info / Note', 'Category']];
+      state.entries.forEach(e => {
+        rows.push([e.date, e.type, e.amount, `"${String(e.note).replace(/"/g, '""')}"`, e.category]);
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'tracke-demo-export.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported!');
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `absolute top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-semibold shadow-lg whitespace-nowrap ${
+        isError ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-zinc-950'
+      }`;
+      setTimeout(() => t.classList.add('hidden'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function render() {
+      const main = document.getElementById('mainContent');
+      if (state.activeTab === 'home') main.innerHTML = renderHome();
+      else if (state.activeTab === 'history') main.innerHTML = renderHistory();
+      else if (state.activeTab === 'reports') main.innerHTML = renderReports();
+      else if (state.activeTab === 'settings') main.innerHTML = renderSettings();
+    }
+
+    applyTheme();
+    updatePrivacyBtn();
+    switchTab('home');
+  </script>
+</body>
+</html>

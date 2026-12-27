@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Cloud, CloudOff, Download, LogOut, Shield, Sun, Moon, RefreshCw } from 'lucide-react';
+import { Cloud, CloudOff, Download, LogOut, Moon, RefreshCw, Shield, Sun } from 'lucide-react';
 import type { UserSettings } from '../types';
 import { hashPin } from '../lib/format';
 
@@ -42,7 +42,7 @@ export function SettingsView({
     e.preventDefault();
     const target = Math.max(100, Number(goalTarget) || 100000);
     await onUpdateSettings({ goalName: goalName.trim() || 'MacBook', goalTarget: target });
-    flash('Goal updated!');
+    flash('Goal updated');
   }
 
   async function handleSavePin(e: React.FormEvent) {
@@ -54,72 +54,88 @@ export function SettingsView({
     const pinHash = await hashPin(newPin);
     await onUpdateSettings({ pinHash });
     setNewPin('');
-    flash('App PIN enabled!');
+    flash('PIN enabled');
   }
 
   async function handleRemovePin() {
     await onUpdateSettings({ pinHash: null });
-    flash('App PIN removed');
+    flash('PIN removed');
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100">Settings</h2>
+      <div className="flex items-end justify-between px-0.5">
+        <div>
+          <h2 className="text-[20px] font-display font-bold text-zinc-900 dark:text-white">
+            Settings
+          </h2>
+          <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400">
+            Goal target, security &amp; cloud sync
+          </p>
+        </div>
         {savedNotice && (
-          <span className="text-[11px] font-semibold text-emerald-500">{savedNotice}</span>
+          <span className="px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            {savedNotice}
+          </span>
         )}
       </div>
 
       {/* Goal Settings */}
-      <form
-        onSubmit={saveGoal}
-        className="bg-zinc-50 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800/90 rounded-2xl p-4 space-y-3"
-      >
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+      <form onSubmit={saveGoal} className="surface-card rounded-[22px] p-4 space-y-3">
+        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
           Main Goal Target
         </h3>
         <div className="space-y-1">
-          <label className="text-[11px] text-zinc-500 dark:text-zinc-400">Goal Name</label>
+          <label className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Goal Name</label>
           <input
             value={goalName}
             onChange={(e) => setGoalName(e.target.value)}
-            className="w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100"
+            className="w-full bg-zinc-50 dark:bg-black/40 border border-black/[0.08] dark:border-white/[0.1] focus:border-emerald-500 focus:outline-none rounded-[14px] px-3.5 py-2.5 text-sm text-zinc-900 dark:text-zinc-100"
           />
         </div>
         <div className="space-y-1">
-          <label className="text-[11px] text-zinc-500 dark:text-zinc-400">Target Amount (₹)</label>
+          <label className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+            Target Amount (₹)
+          </label>
           <input
             type="number"
             min="100"
             value={goalTarget}
             onChange={(e) => setGoalTarget(e.target.value)}
-            className="w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100"
+            className="w-full bg-zinc-50 dark:bg-black/40 border border-black/[0.08] dark:border-white/[0.1] focus:border-emerald-500 focus:outline-none rounded-[14px] px-3.5 py-2.5 text-sm tabular-nums text-zinc-900 dark:text-zinc-100"
           />
         </div>
         <button
           type="submit"
-          className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition"
+          className="w-full py-2.5 rounded-[14px] bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-zinc-950 font-display font-bold text-xs shadow-[0_6px_18px_-6px_rgba(16,185,129,0.6)] transition active:scale-[0.98]"
         >
           Update Goal
         </button>
       </form>
 
       {/* Sync Status */}
-      <div className="bg-zinc-50 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800/90 rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div className="surface-card rounded-[22px] p-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          {isOnline && isSupabaseReady && userEmail ? (
-            <Cloud className="w-5 h-5 text-emerald-500 shrink-0" />
-          ) : (
-            <CloudOff className="w-5 h-5 text-zinc-400 shrink-0" />
-          )}
+          <div
+            className={`w-10 h-10 rounded-[14px] border shrink-0 flex items-center justify-center ${
+              isOnline && isSupabaseReady && userEmail
+                ? 'bg-emerald-500/12 border-emerald-500/20 text-emerald-500'
+                : 'bg-zinc-500/10 border-zinc-500/15 text-zinc-400'
+            }`}
+          >
+            {isOnline && isSupabaseReady && userEmail ? (
+              <Cloud className="w-4.5 h-4.5" />
+            ) : (
+              <CloudOff className="w-4.5 h-4.5" />
+            )}
+          </div>
           <div className="min-w-0">
-            <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+            <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-100 truncate">
               {userEmail ? userEmail : 'Local Offline Mode'}
             </div>
             <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
               {!isSupabaseReady
-                ? 'Configure .env for Supabase sync'
+                ? 'Add Supabase keys in .env to sync'
                 : !isOnline
                 ? `Offline • ${pendingCount} pending sync`
                 : pendingCount > 0
@@ -131,7 +147,7 @@ export function SettingsView({
         {isSupabaseReady && userEmail && (
           <button
             onClick={onManualSync}
-            className="p-2 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300"
+            className="w-9 h-9 rounded-xl bg-white dark:bg-white/[0.06] border border-black/[0.07] dark:border-white/[0.1] flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:border-emerald-500/40 transition active:scale-90"
             title="Sync now"
           >
             <RefreshCw className="w-4 h-4" />
@@ -140,24 +156,24 @@ export function SettingsView({
       </div>
 
       {/* App PIN Lock */}
-      <div className="bg-zinc-50 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800/90 rounded-2xl p-4 space-y-3">
+      <div className="surface-card rounded-[22px] p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-emerald-500" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <h3 className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
               Mobile PIN Lock
             </h3>
           </div>
           {settings.pinHash && (
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">
-              Enabled
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-500 border border-emerald-500/20">
+              Active
             </span>
           )}
         </div>
         {settings.pinHash ? (
           <button
             onClick={handleRemovePin}
-            className="w-full py-2 rounded-xl border border-rose-500/30 text-rose-500 text-xs font-semibold hover:bg-rose-500/10 transition"
+            className="w-full py-2.5 rounded-[14px] border border-rose-500/30 text-rose-500 text-xs font-semibold hover:bg-rose-500/10 transition"
           >
             Remove PIN Lock
           </button>
@@ -170,11 +186,11 @@ export function SettingsView({
               value={newPin}
               onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
               placeholder="4-digit PIN"
-              className="flex-1 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100"
+              className="flex-1 bg-zinc-50 dark:bg-black/40 border border-black/[0.08] dark:border-white/[0.1] rounded-[14px] px-3.5 py-2.5 text-xs text-zinc-900 dark:text-zinc-100"
             />
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-emerald-500 text-zinc-950 text-xs font-semibold"
+              className="px-4 py-2.5 rounded-[14px] bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold transition active:scale-95"
             >
               Enable
             </button>
@@ -183,18 +199,20 @@ export function SettingsView({
       </div>
 
       {/* Appearance */}
-      <div className="bg-zinc-50 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800/90 rounded-2xl p-4 flex items-center justify-between">
+      <div className="surface-card rounded-[22px] p-4 flex items-center justify-between">
         <div>
-          <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">Appearance</div>
+          <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-100">
+            Appearance
+          </div>
           <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-            {settings.theme === 'dark' ? 'Dark mode' : 'Light mode'}
+            {settings.theme === 'dark' ? 'Dark obsidian theme' : 'Clean light theme'}
           </div>
         </div>
         <button
           onClick={() =>
             onUpdateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })
           }
-          className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-medium flex items-center gap-1.5 text-zinc-800 dark:text-zinc-200"
+          className="px-3.5 py-2 rounded-[14px] border border-black/[0.07] dark:border-white/[0.1] bg-white dark:bg-white/[0.06] text-xs font-semibold flex items-center gap-1.5 text-zinc-800 dark:text-zinc-200 transition active:scale-95"
         >
           {settings.theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
           Switch
@@ -202,19 +220,19 @@ export function SettingsView({
       </div>
 
       {/* Data Backup */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <button
           onClick={onExportCSV}
-          className="py-2.5 rounded-2xl border bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-800 dark:text-zinc-200"
+          className="surface-card py-3 rounded-[18px] text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-800 dark:text-zinc-100 hover:border-emerald-500/40 transition active:scale-95"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-3.5 h-3.5 text-emerald-500" />
           CSV Backup
         </button>
         <button
           onClick={onExportJSON}
-          className="py-2.5 rounded-2xl border bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-800 dark:text-zinc-200"
+          className="surface-card py-3 rounded-[18px] text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-800 dark:text-zinc-100 hover:border-emerald-500/40 transition active:scale-95"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-3.5 h-3.5 text-emerald-500" />
           JSON Backup
         </button>
       </div>
@@ -223,7 +241,7 @@ export function SettingsView({
       {userEmail && (
         <button
           onClick={onSignOut}
-          className="w-full py-3 rounded-2xl border border-rose-500/30 text-rose-500 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-rose-500/10 transition"
+          className="w-full py-3 rounded-[18px] border border-rose-500/30 bg-rose-500/[0.06] text-rose-500 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-rose-500/12 transition active:scale-[0.98]"
         >
           <LogOut className="w-3.5 h-3.5" />
           Sign Out

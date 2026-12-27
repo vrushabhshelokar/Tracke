@@ -37,23 +37,22 @@ export function BudgetsView({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100">Monthly Budgets</h2>
-        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-          Set soft limits to protect your MacBook savings
+      <div className="px-0.5">
+        <h2 className="text-[20px] font-display font-bold text-zinc-900 dark:text-white">
+          Budgets
+        </h2>
+        <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400">
+          Monthly soft limits to protect your MacBook goal
         </p>
       </div>
 
-      {/* Add/Update Budget Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-zinc-50 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800/90 rounded-2xl p-4 space-y-3"
-      >
-        <div className="grid grid-cols-2 gap-2">
+      {/* Add/Update Budget Card */}
+      <form onSubmit={handleSubmit} className="surface-card rounded-[22px] p-4 space-y-3">
+        <div className="grid grid-cols-2 gap-2.5">
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100"
+            className="bg-zinc-50 dark:bg-black/40 border border-black/[0.08] dark:border-white/[0.1] focus:border-emerald-500 focus:outline-none rounded-[14px] px-3 py-2.5 text-xs font-medium text-zinc-900 dark:text-zinc-100"
           >
             {CATEGORIES.spent.map((c) => (
               <option key={c} value={c}>
@@ -69,12 +68,12 @@ export function BudgetsView({
             value={limit}
             onChange={(e) => setLimit(e.target.value)}
             placeholder="Limit (₹)"
-            className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100"
+            className="bg-zinc-50 dark:bg-black/40 border border-black/[0.08] dark:border-white/[0.1] focus:border-emerald-500 focus:outline-none rounded-[14px] px-3 py-2.5 text-xs font-medium tabular-nums text-zinc-900 dark:text-zinc-100"
           />
         </div>
         <button
           type="submit"
-          className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition"
+          className="w-full py-2.5 rounded-[14px] bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-zinc-950 font-display font-bold text-xs shadow-[0_6px_18px_-6px_rgba(16,185,129,0.6)] transition active:scale-[0.98]"
         >
           Set Monthly Budget
         </button>
@@ -87,39 +86,40 @@ export function BudgetsView({
           const pct = Math.min(100, (spent / Math.max(1, b.monthlyLimit)) * 100);
           const over = spent > b.monthlyLimit;
           return (
-            <div
-              key={b.id}
-              className="bg-zinc-50 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800/90 rounded-2xl p-4 space-y-2"
-            >
+            <div key={b.id} className="surface-card rounded-[20px] p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                  <span className="text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                     {b.category}
                   </span>
                   {over && !hideAmounts && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-500 border border-rose-500/20">
                       <AlertTriangle className="w-3 h-3" />
                       Over
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-medium ${over ? 'text-rose-500' : 'text-zinc-500 dark:text-zinc-400'}`}>
+                  <span className={`text-xs font-semibold tabular-nums ${over ? 'text-rose-500' : 'text-zinc-500 dark:text-zinc-400'}`}>
                     {formatINR(spent, hideAmounts)} / {formatINR(b.monthlyLimit, hideAmounts)}
                   </span>
                   <button
                     onClick={() => onDeleteBudget(b.id)}
-                    className="p-1 text-zinc-400 hover:text-rose-500"
+                    className="p-1.5 rounded-xl text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition"
                     title="Delete budget"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
-              <div className="w-full h-2.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+              <div className="w-full h-2.5 rounded-full bg-black/[0.06] dark:bg-white/[0.07] overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    over ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    over
+                      ? 'bg-gradient-to-r from-rose-500 to-pink-500'
+                      : pct >= 80
+                      ? 'bg-gradient-to-r from-amber-500 to-orange-400'
+                      : 'bg-gradient-to-r from-emerald-500 to-teal-400'
                   }`}
                   style={{ width: `${hideAmounts ? 0 : pct}%` }}
                 />
@@ -128,7 +128,7 @@ export function BudgetsView({
           );
         })}
         {budgets.length === 0 && (
-          <div className="bg-zinc-50 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800/90 rounded-2xl p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
+          <div className="surface-card rounded-[22px] p-8 text-center text-xs text-zinc-500 dark:text-zinc-400">
             No monthly budgets set yet. Add one above to track spending limits.
           </div>
         )}

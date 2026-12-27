@@ -33,23 +33,25 @@ export function ReportsView({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
-          Saving &amp; Spending Report
+      <div className="px-0.5">
+        <h2 className="text-[20px] font-display font-bold text-zinc-900 dark:text-white">
+          Reports
         </h2>
-        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-          Simple summary — 100% manual numbers
+        <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400">
+          Simple weekly &amp; monthly savings summary
         </p>
       </div>
 
-      {/* Week / Month Toggle */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+      {/* Segmented Range Switcher */}
+      <div className="grid grid-cols-2 gap-1 p-1 rounded-[16px] bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.07]">
         {(['week', 'month'] as const).map((r) => (
           <button
             key={r}
             onClick={() => setRange(r)}
-            className={`py-2 rounded-lg text-xs font-semibold transition ${
-              range === r ? 'bg-emerald-500 text-zinc-950' : 'text-zinc-500 dark:text-zinc-400'
+            className={`py-2.5 rounded-[12px] text-xs font-bold transition-all duration-200 ${
+              range === r
+                ? 'bg-emerald-500 text-zinc-950 shadow-[0_4px_14px_-4px_rgba(16,185,129,0.65)]'
+                : 'text-zinc-500 dark:text-zinc-400'
             }`}
           >
             {r === 'week' ? 'This Week' : 'This Month'}
@@ -57,47 +59,58 @@ export function ReportsView({
         ))}
       </div>
 
-      {/* Totals Card */}
-      <div className="bg-zinc-50 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800/90 rounded-2xl p-4 space-y-2.5">
-        <div className="flex items-center justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">Total Saved</span>
-          <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-            {formatINR(stats.saved, hideAmounts)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">Total Spent</span>
-          <span className="text-base font-bold text-rose-500 dark:text-rose-400">
-            {formatINR(stats.spent, hideAmounts)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">Salary / Income (Manual)</span>
-          <span
-            className={`text-base font-bold ${
-              stats.income > 0 ? 'text-sky-500 dark:text-sky-400' : 'text-zinc-500 dark:text-zinc-400'
-            }`}
-          >
-            {formatINR(stats.income, hideAmounts)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between pt-2">
-          <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Net Result</span>
-          <span
-            className={`text-lg font-bold ${
+      {/* Hero Net Card */}
+      <div className="hero-goal-card rounded-[24px] p-5 border border-emerald-500/20 flex items-center justify-between">
+        <div>
+          <div className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+            Net Result ({range === 'week' ? '7 days' : 'month'})
+          </div>
+          <div
+            className={`text-[28px] font-display font-extrabold mt-1 tabular-nums ${
               stats.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'
             }`}
           >
             {hideAmounts
               ? '₹••••'
               : `${stats.net >= 0 ? '+' : '−'}${formatINR(Math.abs(stats.net), false)}`}
+          </div>
+        </div>
+        <div className="text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+          {filtered.length} entries
+        </div>
+      </div>
+
+      {/* Breakdown Grid */}
+      <div className="surface-card rounded-[22px] p-4 divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+        <div className="flex items-center justify-between py-3 first:pt-1">
+          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total Saved</span>
+          <span className="text-[15px] font-display font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+            {formatINR(stats.saved, hideAmounts)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between py-3">
+          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total Spent</span>
+          <span className="text-[15px] font-display font-bold tabular-nums text-rose-500 dark:text-rose-400">
+            {formatINR(stats.spent, hideAmounts)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between py-3 last:pb-1">
+          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            Salary / Income (Manual)
+          </span>
+          <span
+            className={`text-[15px] font-display font-bold tabular-nums ${
+              stats.income > 0 ? 'text-sky-600 dark:text-sky-400' : 'text-zinc-500 dark:text-zinc-400'
+            }`}
+          >
+            {formatINR(stats.income, hideAmounts)}
           </span>
         </div>
       </div>
 
-      {/* Category Breakdown */}
-      <div className="bg-zinc-50 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800/90 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+      {/* Category Spending Bars */}
+      <div className="surface-card rounded-[22px] p-4 space-y-3.5">
+        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
           Spending Breakdown
         </h3>
         {catRows.length > 0 ? (
@@ -108,17 +121,19 @@ export function ReportsView({
               : Math.min(100, (amt / Math.max(1, stats.spent)) * 100);
             const over = Boolean(limit && amt > limit);
             return (
-              <div key={cat} className="space-y-1">
+              <div key={cat} className="space-y-1.5">
                 <div className="flex justify-between text-xs">
-                  <span className="font-medium text-zinc-800 dark:text-zinc-200">{cat}</span>
-                  <span className={over ? 'text-rose-500 font-semibold' : 'text-zinc-500 dark:text-zinc-400'}>
+                  <span className="font-semibold text-zinc-800 dark:text-zinc-200">{cat}</span>
+                  <span className={`tabular-nums font-medium ${over ? 'text-rose-500 font-semibold' : 'text-zinc-500 dark:text-zinc-400'}`}>
                     {formatINR(amt, hideAmounts)}
                     {limit ? ` / ${formatINR(limit, hideAmounts)}` : ''}
                   </span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                <div className="w-full h-2 rounded-full bg-black/[0.06] dark:bg-white/[0.07] overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${over ? 'bg-rose-500' : 'bg-emerald-500'}`}
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      over ? 'bg-gradient-to-r from-rose-500 to-pink-500' : 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                    }`}
                     style={{ width: `${hideAmounts ? 0 : pct}%` }}
                   />
                 </div>
@@ -133,19 +148,19 @@ export function ReportsView({
       </div>
 
       {/* Exports */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <button
           onClick={onExportCSV}
-          className="py-3 rounded-2xl border bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 hover:border-emerald-500/40 text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-800 dark:text-zinc-200 transition"
+          className="surface-card py-3 rounded-[18px] hover:border-emerald-500/40 text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-800 dark:text-zinc-100 transition active:scale-95"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-3.5 h-3.5 text-emerald-500" />
           Export CSV
         </button>
         <button
           onClick={onExportJSON}
-          className="py-3 rounded-2xl border bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 hover:border-emerald-500/40 text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-800 dark:text-zinc-200 transition"
+          className="surface-card py-3 rounded-[18px] hover:border-emerald-500/40 text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-800 dark:text-zinc-100 transition active:scale-95"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-3.5 h-3.5 text-emerald-500" />
           Export JSON
         </button>
       </div>

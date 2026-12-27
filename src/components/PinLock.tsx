@@ -29,36 +29,36 @@ export function PinLock({ expectedHash, onUnlock }: PinLockProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center p-6">
-      <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4">
+    <div className="fixed inset-0 z-50 app-backdrop bg-[#060608] text-zinc-100 flex flex-col items-center justify-center p-6">
+      <div className="w-14 h-14 rounded-[20px] bg-emerald-500/15 border border-emerald-400/30 shadow-[0_12px_30px_-10px_rgba(16,185,129,0.5)] flex items-center justify-center text-emerald-400 mb-4">
         <ShieldCheck className="w-6 h-6" />
       </div>
-      <h2 className="text-lg font-bold">Tracke Locked</h2>
+      <h2 className="text-xl font-display font-bold tracking-tight">Tracke Locked</h2>
       <p className="text-xs text-zinc-400 mt-1 mb-6">Enter your 4-digit PIN</p>
 
-      <div className="flex gap-3 mb-6">
+      <div className="flex gap-3.5 mb-7">
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className={`w-3.5 h-3.5 rounded-full border transition ${
+            className={`w-3.5 h-3.5 rounded-full border transition-all duration-200 ${
               error
-                ? 'bg-rose-500 border-rose-500'
+                ? 'bg-rose-500 border-rose-500 scale-110'
                 : i < pin.length
-                ? 'bg-emerald-400 border-emerald-400'
+                ? 'bg-emerald-400 border-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.75)] scale-110'
                 : 'border-zinc-700'
             }`}
           />
         ))}
       </div>
 
-      {error && <p className="text-xs text-rose-400 mb-4">Incorrect PIN. Try again.</p>}
+      {error && <p className="text-xs text-rose-400 font-medium mb-4">Incorrect PIN. Try again.</p>}
 
-      <div className="grid grid-cols-3 gap-3 w-full max-w-[260px]">
+      <div className="grid grid-cols-3 gap-3 w-full max-w-[270px]">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
           <button
             key={d}
             onClick={() => pushDigit(d)}
-            className="h-14 rounded-2xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-lg font-semibold transition active:scale-95"
+            className="h-15 rounded-[20px] bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] text-xl font-display font-bold transition active:scale-95"
           >
             {d}
           </button>
@@ -66,13 +66,13 @@ export function PinLock({ expectedHash, onUnlock }: PinLockProps) {
         <div />
         <button
           onClick={() => pushDigit('0')}
-          className="h-14 rounded-2xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-lg font-semibold transition active:scale-95"
+          className="h-15 rounded-[20px] bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] text-xl font-display font-bold transition active:scale-95"
         >
           0
         </button>
         <button
           onClick={() => { setPin((p) => p.slice(0, -1)); setError(false); }}
-          className="h-14 rounded-2xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 flex items-center justify-center text-zinc-400 transition active:scale-95"
+          className="h-15 rounded-[20px] bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] flex items-center justify-center text-zinc-400 transition active:scale-95"
           aria-label="Backspace"
         >
           <Delete className="w-5 h-5" />

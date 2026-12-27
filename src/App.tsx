@@ -100,28 +100,49 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) {
-      refreshLocal();
+      refreshLocal().catch(() => {});
       return;
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setAuthReady(true);
-      if (data.session?.user.id) {
-        pullFromSupabase(data.session.user.id).then(refreshLocal);
-      } else {
-        refreshLocal();
-      }
-    });
+    let cancelled = false;
+    const timeout = window.setTimeout(() => {
+      if (!cancelled) setAuthReady(true);
+    }, 4000);
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setSession(data.session);
+        setAuthReady(true);
+        if (data.session?.user.id) {
+          pullFromSupabase(data.session.user.id)
+            .catch(() => {})
+            .finally(() => refreshLocal().catch(() => {}));
+        } else {
+          refreshLocal().catch(() => {});
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAuthReady(true);
+          refreshLocal().catch(() => {});
+        }
+      });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (cancelled) return;
       setSession(nextSession);
       if (nextSession?.user.id) {
-        pullFromSupabase(nextSession.user.id).then(refreshLocal);
+        pullFromSupabase(nextSession.user.id)
+          .catch(() => {})
+          .finally(() => refreshLocal().catch(() => {}));
       }
     });
 
     return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
       sub.subscription.unsubscribe();
     };
   }, [refreshLocal]);

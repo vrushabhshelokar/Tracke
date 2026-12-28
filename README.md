@@ -22,6 +22,12 @@ A minimal, **100% manual** personal expense and savings **Progressive Web App (P
 - **Invite-Only Auth & Strict RLS**
   - Sign-in only UI (`AuthScreen.tsx`) — designed to pair with Supabase's **"Allow new users to sign up" = OFF** setting so only admin-created/invited accounts can access the app.
   - Row Level Security (RLS) isolates every user's data in PostgreSQL.
+- **3-Person Live Shared Expense Splitter (`Split` tab)**
+  - Completely separate section — **does not affect your MacBook or Overall meters**.
+  - Link the **2 other real Supabase login users** by entering their emails inside the Split group editor — everyone sees the **exact same live group** via **Supabase Realtime**.
+  - Personal `transactions`, `budgets`, and goals stay strictly private to each user.
+  - Supports **Equal split (`÷3`)** and **Custom exact amounts** per person, with an info box on every bill.
+  - Simplified **Who Owes Whom** summary with one-tap **Settle Up**, full split history, privacy masking (`₹••••`), offline storage, and Supabase sync (`split_groups`, `split_expenses`).
 - **Reports, Budgets & Backups**
   - Simple **Weekly & Monthly Saving Reports** with category spending breakdowns.
   - Monthly category budgets with progress bars and overspend warnings.
@@ -107,6 +113,9 @@ npm run dev
    - `public.transactions`
    - `public.budgets`
    - `public.user_settings`
+   - `public.split_groups`
+   - `public.split_expenses`
+   - `public.split_settings`
    with strict **Row Level Security (RLS)** enabled on every table.
 
 ### 2. Configure Environment Variables

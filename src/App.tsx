@@ -9,17 +9,30 @@ import {
   Plus,
   Settings,
   Sun,
-  Target,
+  Users,
 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { db } from './lib/db';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
-import { enqueueSync, flushSyncQueue, getLocalSettings, pullFromSupabase } from './lib/sync';
-import { generateId } from './lib/format';
+import {
+  enqueueSync,
+  flushSyncQueue,
+  getLocalSettings,
+  getLocalSplitSettings,
+  pullFromSupabase,
+} from './lib/sync';
+import { generateId, todayISO } from './lib/format';
+import type { Settlement } from './lib/split';
 import {
   DEFAULT_SETTINGS,
+  DEFAULT_SPLIT_SETTINGS,
   type AppTab,
   type BudgetRecord,
+  type SplitExpenseRecord,
+  type SplitMemberEmails,
+  type SplitMembers,
+  type SplitMode,
+  type SplitSettingsRecord,
   type TransactionRecord,
   type TransactionType,
   type UserSettings,
@@ -29,6 +42,7 @@ import { PinLock } from './components/PinLock';
 import { EntryModal } from './components/EntryModal';
 import { HomeView } from './components/HomeView';
 import { HistoryView } from './components/HistoryView';
+import { SplitView } from './components/SplitView';
 import { ReportsView } from './components/ReportsView';
 import { BudgetsView } from './components/BudgetsView';
 import { SettingsView } from './components/SettingsView';
@@ -44,6 +58,8 @@ export default function App() {
 
   const [entries, setEntries] = useState<TransactionRecord[]>([]);
   const [budgets, setBudgets] = useState<BudgetRecord[]>([]);
+  const [splitRecords, setSplitRecords] = useState<SplitExpenseRecord[]>([]);
+  const [splitSettings, setSplitSettings] = useState<SplitSettingsRecord>(DEFAULT_SPLIT_SETTINGS);
   const [pendingCount, setPendingCount] = useState(0);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
@@ -58,13 +74,19 @@ export default function App() {
   }, []);
 
   const refreshLocal = useCallback(async () => {
-    const [txs, bds, cfg, qCount] = await Promise.all([
+    const [txs, bds, cfg, qCount, splits, splitCfg] = await Promise.all([
       db.transactions.orderBy('occurredOn').reverse().toArray(),
       db.budgets.toArray(),
       getLocalSettings(),
       db.syncQueue.count(),
+      db.splitExpenses.orderBy('occurredOn').reverse().toArray(),
+      getLocalSplitSettings(),
     ]);
     txs.sort((a, b) => {
+      if (a.occurredOn !== b.occurredOn) return b.occurredOn.localeCompare(a.occurredOn);
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+    splits.sort((a, b) => {
       if (a.occurredOn !== b.occurredOn) return b.occurredOn.localeCompare(a.occurredOn);
       return b.createdAt.localeCompare(a.createdAt);
     });
@@ -72,6 +94,8 @@ export default function App() {
     setBudgets(bds);
     setSettings(cfg);
     setPendingCount(qCount);
+    setSplitRecords(splits);
+    setSplitSettings(splitCfg);
     if (!cfg.pinHash) setUnlocked(true);
   }, []);
 
@@ -146,6 +170,37 @@ export default function App() {
       sub.subscription.unsubscribe();
     };
   }, [refreshLocal]);
+
+  // Live Supabase Realtime sync for shared 3-person split group
+  useEffect(() => {
+    if (!supabase || !session?.user.id) return;
+    const uid = session.user.id;
+    const channel = supabase
+      .channel('tracke-split-live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'split_expenses' },
+        () => {
+          pullFromSupabase(uid)
+            .catch(() => {})
+            .finally(() => refreshLocal().catch(() => {}));
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'split_groups' },
+        () => {
+          pullFromSupabase(uid)
+            .catch(() => {})
+            .finally(() => refreshLocal().catch(() => {}));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase?.removeChannel(channel);
+    };
+  }, [session?.user.id, refreshLocal]);
 
   async function handleSaveEntry(input: {
     type: TransactionType;
@@ -238,6 +293,115 @@ export default function App() {
     await refreshLocal();
   }
 
+  async function handleUpdateSplitGroup(members: SplitMembers, memberEmails: SplitMemberEmails) {
+    const uid = session?.user.id;
+    const groupId = splitSettings.groupId ?? (uid ? generateId() : undefined);
+    const ownerId = splitSettings.ownerId ?? uid;
+    const cleanedEmails: SplitMemberEmails = [
+      memberEmails[0].trim().toLowerCase(),
+      memberEmails[1].trim().toLowerCase(),
+      memberEmails[2].trim().toLowerCase(),
+    ];
+    const next: SplitSettingsRecord = {
+      id: 'default',
+      groupId,
+      ownerId,
+      members,
+      memberEmails: cleanedEmails,
+      updatedAt: new Date().toISOString(),
+    };
+    await db.splitSettings.put(next);
+    setSplitSettings(next);
+
+    if (uid && groupId) {
+      await enqueueSync('upsert_split_settings', next as unknown as Record<string, unknown>);
+      // Attach any existing personal split bills without a groupId to this shared group
+      const existingRows = await db.splitExpenses.toArray();
+      for (const row of existingRows) {
+        if (!row.groupId) {
+          const updated: SplitExpenseRecord = { ...row, groupId, updatedAt: new Date().toISOString(), synced: 0 };
+          await db.splitExpenses.put(updated);
+          await enqueueSync('upsert_split', updated as unknown as Record<string, unknown>);
+        }
+      }
+      await flushSyncQueue(uid);
+    }
+    await refreshLocal();
+    const linked = cleanedEmails.filter((e) => e.includes('@')).length;
+    showToast(linked > 1 ? `Live group saved (${linked}/3 linked)` : 'Group updated');
+  }
+
+  async function handleAddSplitExpense(input: {
+    title: string;
+    amount: number;
+    paidBy: 0 | 1 | 2;
+    splitMode: SplitMode;
+    shares: [number, number, number];
+    occurredOn: string;
+  }) {
+    const now = new Date().toISOString();
+    const record: SplitExpenseRecord = {
+      id: generateId(),
+      groupId: splitSettings.groupId,
+      userId: session?.user.id,
+      kind: 'expense',
+      title: input.title,
+      amount: input.amount,
+      paidBy: input.paidBy,
+      splitMode: input.splitMode,
+      shares: input.shares,
+      occurredOn: input.occurredOn,
+      createdAt: now,
+      updatedAt: now,
+      synced: 0,
+    };
+    await db.splitExpenses.put(record);
+    if (session?.user.id) {
+      await enqueueSync('upsert_split', record as unknown as Record<string, unknown>);
+      await flushSyncQueue(session.user.id);
+    }
+    await refreshLocal();
+    showToast('Split bill added');
+  }
+
+  async function handleSettleUp(settlement: Settlement) {
+    const now = new Date().toISOString();
+    const shares: [number, number, number] = [0, 0, 0];
+    shares[settlement.to] = settlement.amount;
+    const record: SplitExpenseRecord = {
+      id: generateId(),
+      groupId: splitSettings.groupId,
+      userId: session?.user.id,
+      kind: 'settlement',
+      title: `${splitSettings.members[settlement.from]} settled with ${splitSettings.members[settlement.to]}`,
+      amount: settlement.amount,
+      paidBy: settlement.from,
+      splitMode: 'custom',
+      shares,
+      occurredOn: todayISO(),
+      createdAt: now,
+      updatedAt: now,
+      synced: 0,
+    };
+    await db.splitExpenses.put(record);
+    if (session?.user.id) {
+      await enqueueSync('upsert_split', record as unknown as Record<string, unknown>);
+      await flushSyncQueue(session.user.id);
+    }
+    await refreshLocal();
+    showToast('Settled up!');
+  }
+
+  async function handleDeleteSplit(id: string) {
+    await db.splitExpenses.delete(id);
+    if (session?.user.id) {
+      await enqueueSync('delete_split', { id });
+      await flushSyncQueue(session.user.id);
+    }
+    await refreshLocal();
+    showToast('Split item removed');
+  }
+
   function downloadFile(filename: string, content: string, mime: string) {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -306,8 +470,8 @@ export default function App() {
   const navItems: Array<{ id: AppTab; label: string; Icon: typeof Home }> = [
     { id: 'home', label: 'Home', Icon: Home },
     { id: 'history', label: 'History', Icon: ListOrdered },
+    { id: 'split', label: 'Split', Icon: Users },
     { id: 'reports', label: 'Reports', Icon: BarChart3 },
-    { id: 'budgets', label: 'Budgets', Icon: Target },
     { id: 'settings', label: 'Settings', Icon: Settings },
   ];
 
@@ -384,11 +548,27 @@ export default function App() {
             {tab === 'history' && (
               <HistoryView entries={entries} hideAmounts={hideAmounts} onDelete={handleDeleteEntry} />
             )}
+            {tab === 'split' && (
+              <SplitView
+                members={splitSettings.members}
+                memberEmails={splitSettings.memberEmails ?? ['', '', '']}
+                isLiveGroup={Boolean(splitSettings.groupId && (splitSettings.memberEmails ?? []).filter((e) => e.includes('@')).length >= 2)}
+                isGroupOwner={!splitSettings.ownerId || !session?.user.id || splitSettings.ownerId === session.user.id}
+                currentUserEmail={session?.user.email ?? null}
+                records={splitRecords}
+                hideAmounts={hideAmounts}
+                onUpdateGroup={handleUpdateSplitGroup}
+                onAddExpense={handleAddSplitExpense}
+                onSettleUp={handleSettleUp}
+                onDelete={handleDeleteSplit}
+              />
+            )}
             {tab === 'reports' && (
               <ReportsView
                 entries={entries}
                 budgets={budgets}
                 hideAmounts={hideAmounts}
+                onOpenBudgets={() => setTab('budgets')}
                 onExportCSV={handleExportCSV}
                 onExportJSON={handleExportJSON}
               />
@@ -409,6 +589,7 @@ export default function App() {
                 isSupabaseReady={isSupabaseConfigured}
                 isOnline={isOnline}
                 pendingCount={pendingCount}
+                onOpenBudgets={() => setTab('budgets')}
                 onUpdateSettings={handleUpdateSettings}
                 onManualSync={async () => {
                   if (session?.user.id) {
@@ -429,14 +610,16 @@ export default function App() {
           </div>
         </main>
 
-        {/* Floating Quick-Add FAB */}
-        <button
-          onClick={() => openAdd('saved')}
-          aria-label="Add Entry"
-          className="fixed sm:absolute bottom-24 right-5 z-30 w-13 h-13 rounded-[18px] bg-gradient-to-br from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-zinc-950 shadow-[0_12px_30px_-8px_rgba(16,185,129,0.65),inset_0_1px_0_rgba(255,255,255,0.45)] flex items-center justify-center transition duration-200 active:scale-90"
-        >
-          <Plus className="w-6 h-6 stroke-[2.6]" />
-        </button>
+        {/* Floating Quick-Add FAB (hidden on Split tab which has its own Add Bill button) */}
+        {tab !== 'split' && (
+          <button
+            onClick={() => openAdd('saved')}
+            aria-label="Add Entry"
+            className="fixed sm:absolute bottom-24 right-5 z-30 w-13 h-13 rounded-[18px] bg-gradient-to-br from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-zinc-950 shadow-[0_12px_30px_-8px_rgba(16,185,129,0.65),inset_0_1px_0_rgba(255,255,255,0.45)] flex items-center justify-center transition duration-200 active:scale-90"
+          >
+            <Plus className="w-6 h-6 stroke-[2.6]" />
+          </button>
+        )}
 
         {/* Floating Glass Bottom Pill Navigation */}
         <div className="fixed sm:sticky bottom-0 inset-x-0 z-30 px-3 pb-4 pt-2 pointer-events-none bg-gradient-to-t from-[#f8f9fb] via-[#f8f9fb]/80 to-transparent dark:from-[#0b0b0e] dark:via-[#0b0b0e]/80 dark:to-transparent">

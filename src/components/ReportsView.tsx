@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download } from 'lucide-react';
+import { ChevronRight, Download, Target } from 'lucide-react';
 import type { BudgetRecord, TransactionRecord } from '../types';
 import { computeTotals, filterByRange, formatINR } from '../lib/format';
 
@@ -7,6 +7,7 @@ interface ReportsViewProps {
   entries: TransactionRecord[];
   budgets: BudgetRecord[];
   hideAmounts: boolean;
+  onOpenBudgets: () => void;
   onExportCSV: () => void;
   onExportJSON: () => void;
 }
@@ -15,6 +16,7 @@ export function ReportsView({
   entries,
   budgets,
   hideAmounts,
+  onOpenBudgets,
   onExportCSV,
   onExportJSON,
 }: ReportsViewProps) {
@@ -146,6 +148,25 @@ export function ReportsView({
           </p>
         )}
       </div>
+
+      {/* Monthly Budgets Shortcut */}
+      <button
+        onClick={onOpenBudgets}
+        className="w-full surface-card rounded-[20px] p-3.5 flex items-center justify-between hover:border-emerald-500/40 transition active:scale-[0.98]"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/12 border border-emerald-500/20 text-emerald-500 flex items-center justify-center">
+            <Target className="w-4 h-4" />
+          </div>
+          <div className="text-left">
+            <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100">Monthly Budgets</div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              {budgets.length > 0 ? `${budgets.length} category limits set` : 'Set spending limits'}
+            </div>
+          </div>
+        </div>
+        <ChevronRight className="w-4 h-4 text-zinc-400" />
+      </button>
 
       {/* Exports */}
       <div className="grid grid-cols-2 gap-2.5">

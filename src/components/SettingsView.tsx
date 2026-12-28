@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Cloud, CloudOff, Download, LogOut, Moon, RefreshCw, Shield, Sun } from 'lucide-react';
+import { ChevronRight, Cloud, CloudOff, Download, LogOut, Moon, RefreshCw, Shield, Sun, Target } from 'lucide-react';
 import type { UserSettings } from '../types';
 import { hashPin } from '../lib/format';
 
@@ -9,6 +9,7 @@ interface SettingsViewProps {
   isSupabaseReady: boolean;
   isOnline: boolean;
   pendingCount: number;
+  onOpenBudgets: () => void;
   onUpdateSettings: (patch: Partial<UserSettings>) => Promise<void>;
   onManualSync: () => Promise<void>;
   onExportCSV: () => void;
@@ -22,6 +23,7 @@ export function SettingsView({
   isSupabaseReady,
   isOnline,
   pendingCount,
+  onOpenBudgets,
   onUpdateSettings,
   onManualSync,
   onExportCSV,
@@ -197,6 +199,27 @@ export function SettingsView({
           </form>
         )}
       </div>
+
+      {/* Monthly Budgets */}
+      <button
+        onClick={onOpenBudgets}
+        className="w-full surface-card rounded-[22px] p-4 flex items-center justify-between hover:border-emerald-500/40 transition active:scale-[0.98]"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[14px] bg-emerald-500/12 border border-emerald-500/20 text-emerald-500 flex items-center justify-center">
+            <Target className="w-4.5 h-4.5" />
+          </div>
+          <div className="text-left">
+            <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-100">
+              Monthly Budgets
+            </div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Manage spending limits per category
+            </div>
+          </div>
+        </div>
+        <ChevronRight className="w-4 h-4 text-zinc-400" />
+      </button>
 
       {/* Appearance */}
       <div className="surface-card rounded-[22px] p-4 flex items-center justify-between">
